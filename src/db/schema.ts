@@ -7,7 +7,9 @@ import {
   integer,
   jsonb,
   pgEnum,
+  primaryKey,
 } from "drizzle-orm/pg-core";
+import type { AdapterAccountType } from "next-auth/adapters";
 
 // --- Enums ---
 
@@ -76,7 +78,63 @@ export const auditEventEnum = pgEnum("audit_event", [
   "forslag_avvist",
 ]);
 
-// --- Tables ---
+// --- NextAuth tables ---
+
+export const users = pgTable("user", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name"),
+  email: text("email").unique(),
+  emailVerified: timestamp("emailVerified", { mode: "date" }),
+  image: text("image"),
+  password: text("password"),
+  role: userRoleEnum("role").default("bruker").notNull(),
+});
+
+export const accounts = pgTable(
+  "account",
+  {
+    userId: uuid("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").$type<AdapterAccountType>().notNull(),
+    provider: text("provider").notNull(),
+    providerAccountId: text("providerAccountId").notNull(),
+    refresh_token: text("refresh_token"),
+    access_token: text("access_token"),
+    expires_at: integer("expires_at"),
+    token_type: text("token_type"),
+    scope: text("scope"),
+    id_token: text("id_token"),
+    session_state: text("session_state"),
+  },
+  (account) => [
+    primaryKey({ columns: [account.provider, account.providerAccountId] }),
+  ]
+);
+
+export const sessions = pgTable("session", {
+  sessionToken: text("sessionToken").primaryKey(),
+  userId: uuid("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expires: timestamp("expires", { mode: "date" }).notNull(),
+});
+
+export const verificationTokens = pgTable(
+  "verificationToken",
+  {
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull(),
+    expires: timestamp("expires", { mode: "date" }).notNull(),
+  },
+  (verificationToken) => [
+    primaryKey({
+      columns: [verificationToken.identifier, verificationToken.token],
+    }),
+  ]
+);
+
+// --- Application tables ---
 
 export const nodes = pgTable("nodes", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -103,18 +161,10 @@ export const edges = pgTable("edges", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const profiles = pgTable("profiles", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  navn: text("navn"),
-  role: userRoleEnum("role").default("bruker").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 export const userNodeState = pgTable("user_node_state", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id")
-    .references(() => profiles.id, { onDelete: "cascade" })
+    .references(() => users.id, { onDelete: "cascade" })
     .notNull(),
   nodeId: uuid("node_id")
     .references(() => nodes.id, { onDelete: "cascade" })
@@ -131,9 +181,9 @@ export const suggestions = pgTable("suggestions", {
   dataEtter: jsonb("data_etter").notNull(),
   status: suggestionStatusEnum("status").default("foreslått").notNull(),
   forslagsstillerId: uuid("forslagsstiller_id")
-    .references(() => profiles.id)
+    .references(() => users.id)
     .notNull(),
-  adminId: uuid("admin_id").references(() => profiles.id),
+  adminId: uuid("admin_id").references(() => users.id),
   begrunnelse: text("begrunnelse").notNull(),
   adminKommentar: text("admin_kommentar"),
   opprettet: timestamp("opprettet").defaultNow().notNull(),
@@ -144,7 +194,7 @@ export const auditLog = pgTable("audit_log", {
   id: uuid("id").defaultRandom().primaryKey(),
   nodeId: uuid("node_id"),
   brukerId: uuid("bruker_id")
-    .references(() => profiles.id)
+    .references(() => users.id)
     .notNull(),
   hendelse: auditEventEnum("hendelse").notNull(),
   dataFør: jsonb("data_før"),
