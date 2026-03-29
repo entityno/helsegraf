@@ -237,6 +237,23 @@ export function SuggestionsTab() {
                     </Button>
                   </div>
                 )}
+
+                {s.status === "avvist" && (
+                  <div className="pt-2 border-t flex justify-end">
+                    <Button
+                      size="sm"
+                      disabled={actionLoading === s.id}
+                      onClick={() => {
+                        if (confirm("Er du sikker? Dette anvender endringen i grafen.")) {
+                          handleAction(s.id, "godkjent");
+                        }
+                      }}
+                    >
+                      <Check className="h-4 w-4 mr-1" />
+                      Godkjenn likevel
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))

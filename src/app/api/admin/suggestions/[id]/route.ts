@@ -262,6 +262,31 @@ export async function PATCH(
     return NextResponse.json({ success: true, reverted: true });
   }
 
+  // Re-approve a previously rejected suggestion → apply the change
+  if (suggestion.status === "avvist" && status === "godkjent") {
+    try {
+      await applySuggestion(suggestion, session.user.id);
+    } catch (err) {
+      console.error("Feil ved godkjenning av avvist forslag:", err);
+      return NextResponse.json(
+        { error: "Kunne ikke anvende forslaget på grafen" },
+        { status: 500 }
+      );
+    }
+
+    await db
+      .update(suggestions)
+      .set({
+        status: "godkjent",
+        adminId: session.user.id,
+        adminKommentar: adminKommentar ?? null,
+        behandlet: new Date(),
+      })
+      .where(eq(suggestions.id, id));
+
+    return NextResponse.json({ success: true, reapproved: true });
+  }
+
   // Normal flow: only process pending suggestions
   if (suggestion.status !== "foreslått") {
     return NextResponse.json(
