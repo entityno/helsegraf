@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, ChevronDown } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { GraphNode, GraphEdge, TreeNode } from "@/lib/types";
 import { buildTree } from "@/lib/graph-utils";
@@ -13,6 +13,7 @@ import { UserMenu } from "./user-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 interface UserState {
   nodeId: string;
@@ -32,6 +33,7 @@ export function GraphExplorer() {
   const [gjelderId, setGjelderId] = useState<Set<string>>(new Set());
   const [comments, setComments] = useState<Map<string, string>>(new Map());
   const [filterGjelder, setFilterGjelder] = useState(false);
+  const [expandAll, setExpandAll] = useState(false);
   const isLoggedIn = !!session?.user;
   const stateLoaded = useRef(false);
 
@@ -208,15 +210,29 @@ export function GraphExplorer() {
               className="pl-9 h-9"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer px-1">
-            <input
-              type="checkbox"
-              checked={filterGjelder}
-              onChange={(e) => setFilterGjelder(e.target.checked)}
-              className="rounded"
-            />
-            Vis bare det som gjelder meg
-          </label>
+          <div className="flex items-center gap-3 px-1">
+            <button
+              onClick={() => setExpandAll((p) => !p)}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform",
+                  expandAll && "rotate-180"
+                )}
+              />
+              {expandAll ? "Skjul" : "Vis alt"}
+            </button>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={filterGjelder}
+                onChange={(e) => setFilterGjelder(e.target.checked)}
+                className="rounded"
+              />
+              Vis bare mitt
+            </label>
+          </div>
         </div>
         <ScrollArea className="flex-1">
           <div className="p-2">
@@ -229,6 +245,7 @@ export function GraphExplorer() {
               expandedBySearch={expandedBySearch}
               gjelderId={gjelderId}
               filterGjelder={filterGjelder}
+              expandAll={expandAll}
             />
           </div>
         </ScrollArea>

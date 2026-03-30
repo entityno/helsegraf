@@ -15,6 +15,7 @@ interface TreeItemProps {
   expandedBySearch: Set<string> | null;
   gjelderId: Set<string>;
   filterGjelder: boolean;
+  expandAll: boolean;
 }
 
 export function TreeItem({
@@ -26,6 +27,7 @@ export function TreeItem({
   expandedBySearch,
   gjelderId,
   filterGjelder,
+  expandAll,
 }: TreeItemProps) {
   const hasChildren = node.children.length > 0;
   const isSelected = node.id === selectedId;
@@ -42,6 +44,8 @@ export function TreeItem({
       setIsOpen(true);
     }
   }, [expandedBySearch, isAncestorOfMatch]);
+
+  const effectiveOpen = expandAll || isOpen;
 
   // When searching, hide non-matching subtrees
   if (searchMatches && !isMatch && !isAncestorOfMatch) {
@@ -71,7 +75,7 @@ export function TreeItem({
           <ChevronRight
             className={cn(
               "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-              isOpen && "rotate-90"
+              effectiveOpen && "rotate-90"
             )}
           />
         ) : (
@@ -86,7 +90,7 @@ export function TreeItem({
           )} />
         )}
       </button>
-      {isOpen && hasChildren && (
+      {effectiveOpen && hasChildren && (
         <div>
           {node.children.map((child) => (
             <TreeItem
@@ -99,6 +103,7 @@ export function TreeItem({
               expandedBySearch={expandedBySearch}
               gjelderId={gjelderId}
               filterGjelder={filterGjelder}
+              expandAll={expandAll}
             />
           ))}
         </div>
